@@ -330,7 +330,6 @@ export default function ProfileBuilder({ onNavigate }: { onNavigate?: (page: Pag
         highlight="画像"
         subtitle={SUBTITLE[mode]}
         crumb="画像诊断"
-        onBack={() => onNavigate?.('dashboard')}
       />
 
       {/* ============ 诊断起点：三选一 ============ */}

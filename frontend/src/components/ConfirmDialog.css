@@ -1,0 +1,166 @@
+/* ============================================
+   双按钮裁决弹窗（删除确认）
+   遮罩/危险按钮 = admin 删除确认先例；面板 = globals .glass-card；取消 = .btn--ghost
+   ============================================ */
+
+/* 1050：盖住 ThemeToggle(1000) 与资源预览(.rescard-overlay 200) */
+.cfd-mask {
+  position: fixed;
+  inset: 0;
+  z-index: 1050;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(var(--ink-rgb), 0.28);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+/* 面板 = globals .glass-card 同参（应用内玻璃，非登录页的 blur28） */
+.cfd {
+  position: relative;
+  width: min(440px, 100%);
+  padding: 30px 30px 26px;
+  border-radius: var(--radius-lg);
+  background: var(--bg-card);
+  backdrop-filter: blur(20px) saturate(1.2);
+  -webkit-backdrop-filter: blur(20px) saturate(1.2);
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  box-shadow: var(--shadow-glass);
+}
+
+/* 弹窗家族签名：红顶线（复刻 .login__panel::before） */
+.cfd::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(220, 38, 38, 0.55), transparent);
+}
+
+/* 标题行：裸图标与标题同排（无圆底），色与警示条同族 */
+.cfd__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.cfd__icon {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  color: #dc2626;
+}
+
+.cfd__title {
+  margin-top: 0;
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--gray-900);
+}
+
+.cfd__body {
+  width: 100%;
+}
+
+.cfd__msg {
+  margin-top: 8px;
+  font-size: 0.86rem;
+  line-height: 1.7;
+  color: var(--gray-600);
+  word-break: break-word;
+}
+
+/* 不可撤销警示条：与图标同色对 */
+.cfd__warn {
+  margin-top: 12px;
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #b91c1c;
+  font-size: 0.78rem;
+  line-height: 1.6;
+  text-align: left;
+}
+
+.cfd__actions {
+  margin-top: 24px;
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.cfd__btn {
+  height: 40px;
+  padding: 0 20px;
+  border-radius: 10px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition:
+    transform var(--transition-fast),
+    box-shadow var(--transition-fast),
+    background-color var(--transition-fast),
+    color var(--transition-fast);
+}
+
+/* 取消 = globals .btn--ghost 原值 */
+.cfd__btn--ghost {
+  background: rgba(255, 255, 255, 0.4);
+  color: var(--primary-500);
+  border-color: rgba(255, 255, 255, 0.3);
+  backdrop-filter: blur(10px);
+  box-shadow: var(--shadow-soft);
+}
+
+.cfd__btn--ghost:hover {
+  background: rgba(255, 255, 255, 0.6);
+  box-shadow: var(--shadow-raised);
+  transform: translateY(-1px);
+}
+
+.cfd__btn--ghost:active {
+  transform: translateY(0);
+  box-shadow: var(--shadow-pressed);
+}
+
+/* 确认删除 = admin .akb__modal-danger 原值 */
+.cfd__btn--danger {
+  background: #b91c1c;
+  color: #fff;
+  box-shadow:
+    0 6px 16px rgba(185, 28, 28, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+
+.cfd__btn--danger:hover {
+  background: #991b1b;
+  transform: translateY(-2px);
+  box-shadow:
+    0 10px 24px rgba(185, 28, 28, 0.34),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+.cfd__btn--danger:active {
+  transform: translateY(0);
+  box-shadow: var(--shadow-pressed);
+}
+
+@media (max-width: 560px) {
+  .cfd {
+    padding: 26px 20px 22px;
+  }
+  /* 窄屏两颗按钮竖排铺满，避免挤压 */
+  .cfd__actions {
+    flex-direction: column-reverse;
+  }
+  .cfd__btn {
+    width: 100%;
+  }
+}

@@ -1,6 +1,5 @@
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import type { PageType } from '../App'
 import PageHeader from '../components/PageHeader'
 import MarkdownRenderer from '../components/MarkdownRenderer'
 import QuizRenderer from '../components/QuizRenderer'
@@ -100,7 +99,7 @@ const STATUS_LABEL: Record<DocumentItem['status'], string> = {
   failed: '失败',
 }
 
-export default function DocumentLearning({ onNavigate }: { onNavigate?: (page: PageType) => void }) {
+export default function DocumentLearning() {
   // ---- 全局状态（跨页面切换持久化） ----
   const docs = useDocLearningStore((s) => s.docs)
   const setDocs = useDocLearningStore((s) => s.setDocs)
@@ -875,7 +874,6 @@ export default function DocumentLearning({ onNavigate }: { onNavigate?: (page: P
         highlight="文档"
         subtitle="上传你的资料，左栏管理来源与概览、中栏和文档即问即答、右栏一键生成六类学习资源 · 内容严格溯源自文档"
         crumb="文档学习"
-        onBack={() => onNavigate?.('dashboard')}
         badges={[
           { label: '我的文档', value: docs.length },
           { label: '已就绪', value: readyCount, tone: 'safe' },

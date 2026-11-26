@@ -1,6 +1,7 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { motion } from 'framer-motion'
 import Silk from '@/components/Silk/Silk'
+import LoginErrorDialog from '../components/LoginErrorDialog'
 import { USE_REAL_API, ApiError } from '../services/api'
 import { login, register } from '../services/auth'
 import { useJourney } from '../store/journey'
@@ -51,6 +52,10 @@ export default function Login({ onLogin }: LoginProps) {
   const [username, setUsername] = useState<string>('')
   const [password, setPassword] = useState<string>('')
   const [loading, setLoading] = useState(false)
+  /** 登录/注册失败（替代 window.alert）：title 随提交模式、msg 取后端信封 message */
+  const [submitErr, setSubmitErr] = useState<{ title: string; msg: string } | null>(null)
+  /** 关闭弹窗后焦点回填密码框（对齐原生 alert 的焦点还原行为） */
+  const pwdRef = useRef<HTMLInputElement>(null)
   const theme = useThemeName()
   const isRegister = mode === 'register'
 
@@ -99,11 +104,12 @@ export default function Login({ onLogin }: LoginProps) {
       setLoading(false)
       const msg =
         err instanceof ApiError ? err.message : err instanceof Error ? err.message : '请检查输入'
-      window.alert((isRegister ? '注册失败：' : '登录失败：') + msg)
+      setSubmitErr({ title: isRegister ? '注册失败' : '登录失败', msg })
     }
   }
 
   return (
+    <>
     <div className="login">
       {/* 背景：Silk 丝绸波纹（WebGL）+ 暗化遮罩 */}
       <div className="login__bg">
@@ -200,6 +206,7 @@ export default function Login({ onLogin }: LoginProps) {
               <input
                 className="login__input"
                 type="password"
+                ref={pwdRef}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 autoComplete={isRegister ? 'new-password' : 'current-password'}
@@ -242,5 +249,19 @@ export default function Login({ onLogin }: LoginProps) {
         LearnPilot · 领域知识个性化资源生成和多智能体系统
       </motion.p>
     </div>
+
+    {/* 登录失败弹窗（替代 window.alert）：关闭后焦点回填密码框。
+        刻意放在 .login 之外：.login 是 position:fixed，自身即层叠上下文，弹窗若作为
+        其子节点，z-index:1050 会被关在该上下文内比较，盖不住 body 下的 ThemeToggle(1000)。 */}
+    <LoginErrorDialog
+      open={!!submitErr}
+      title={submitErr?.title ?? ''}
+      message={submitErr?.msg ?? ''}
+      onClose={() => {
+        setSubmitErr(null)
+        pwdRef.current?.focus()
+      }}
+    />
+    </>
   )
 }

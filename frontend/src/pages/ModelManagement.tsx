@@ -11,7 +11,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import PageHeader from '../components/PageHeader'
-import type { PageType } from '../App'
 import { USE_REAL_API } from '../services/api'
 import {
   addModelConfig,
@@ -26,10 +25,6 @@ import {
   type ModelTestResult,
 } from '../services/models'
 import './ModelManagement.css'
-
-interface Props {
-  onNavigate: (page: PageType) => void
-}
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -73,7 +68,7 @@ const EMPTY_FORM: FormState = {
   apiKey: '',
 }
 
-export default function ModelManagement({ onNavigate }: Props) {
+export default function ModelManagement() {
   const [reg, setReg] = useState<ModelRegistry | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -279,7 +274,6 @@ export default function ModelManagement({ onNavigate }: Props) {
         title="模型管理"
         highlight="模型"
         subtitle="多模型接入 · 界面配置 API Key（加密存储）· 一键切换生成模型"
-        onBack={() => onNavigate('dashboard')}
         crumb="模型管理"
         badges={[
           { label: '当前模型', value: reg?.models.find((m) => m.isCurrent)?.label ?? '—', tone: 'accent' },

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { AnimatePresence } from 'framer-motion'
 import PageHeader from '../components/PageHeader'
+import ConfirmDialog from '../components/ConfirmDialog'
 import { RevealGroup, RevealItem } from '../components/Reveal'
 import ResourceLibraryPreview from '../components/ResourceLibraryPreview'
 import ResourceTypeIcon from '../components/ResourceTypeIcon'
@@ -135,14 +136,24 @@ export default function MyResourceLibrary({ onNavigate }: { onNavigate?: (page: 
     onNavigate?.('learning-resource')
   }
 
-  /* 删除资产（CRUD·删）：二次确认 → 后端按 user 校验归属删除（连带产物）→ 乐观移除刷新列表。 */
+  /* 删除资产（CRUD·删）：二次确认 → 后端按 user 校验归属删除（连带产物）→ 乐观移除刷新列表。
+     二次确认走自研 <ConfirmDialog>（替代 window.confirm）：点「删除」先入队 pendingDelete
+     弹确认窗，用户点「确认删除」才执行 confirmDelete。 */
+  const [pendingDelete, setPendingDelete] = useState<ResourceHistoryItem | null>(null)
   const [deletingId, setDeletingId] = useState<number | null>(null)
-  const handleDelete = async (r: ResourceHistoryItem) => {
+
+  /** 点卡片「删除」按钮：只入队待删项并弹确认窗，不发请求 */
+  const requestDelete = (r: ResourceHistoryItem) => {
     if (deletingId) return
-    const ok = window.confirm(
-      `确定删除「${KIND_LABEL[r.kind]} · ${r.kpName}」吗？\n此操作不可撤销，将连同已生成产物一并移除。`
-    )
-    if (!ok) return
+    setPendingDelete(r)
+  }
+
+  /** 用户在确认窗点了「确认删除」：真正执行删除 */
+  const confirmDelete = async () => {
+    const r = pendingDelete
+    if (!r) return
+    setPendingDelete(null)
+    if (deletingId) return
     setDeletingId(r.id)
     try {
       await deleteResource(r.id)
@@ -164,7 +175,6 @@ export default function MyResourceLibrary({ onNavigate }: { onNavigate?: (page: 
         highlight="资源库"
         subtitle="你生成过的全部学习资产 · 讲义 / 视频 / 图解 / 思维导图 / 代码 · 可查看与下载"
         crumb="我的资源库"
-        onBack={() => onNavigate?.('dashboard')}
         badges={[
           { label: '资产总数', value: total },
           { label: '当前展示', value: records.length },
@@ -321,7 +331,7 @@ export default function MyResourceLibrary({ onNavigate }: { onNavigate?: (page: 
                     <button
                       type="button"
                       className="reslib-card__btn reslib-card__btn--danger"
-                      onClick={() => void handleDelete(r)}
+                      onClick={() => requestDelete(r)}
                       disabled={deletingId === r.id}
                       title="删除该资产（连同已生成产物，不可撤销）"
                     >
@@ -344,6 +354,22 @@ export default function MyResourceLibrary({ onNavigate }: { onNavigate?: (page: 
           />
         )}
       </AnimatePresence>
+
+      {/* 删除二次确认（替代 window.confirm）。挂在页面根，与预览浮层并列；
+          遮罩 z-index 1050 盖住 ThemeToggle(1000) 与 .rescard-overlay(200)。 */}
+      <ConfirmDialog
+        open={!!pendingDelete}
+        title="删除确认"
+        message={
+          pendingDelete
+            ? `确定删除「${KIND_LABEL[pendingDelete.kind]} · ${pendingDelete.kpName}」吗？`
+            : ''
+        }
+        warning="此操作不可撤销，将连同已生成产物一并移除。"
+        confirmText="确认删除"
+        onConfirm={() => void confirmDelete()}
+        onCancel={() => setPendingDelete(null)}
+      />
     </div>
   )
 }

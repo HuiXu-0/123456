@@ -59,3 +59,35 @@ export function consumeResourceEntryTab(): string | null {
   if (t !== null) queueMicrotask(() => { entryTab = null })
   return t
 }
+
+/* ==================== 停留位置（返回时原地恢复） ====================
+   页面经 key 重挂载，离开时组件状态（打开了哪份内容、哪一视图、哪档难度）会丢。
+   典型：资源详情过场里点「查看生成过程」跳大屏，返回后过场被关掉 → 用户找不到
+   自己那份讲义。故离开前把停留位置写在这里，返回时读回，原地接着看。
+   仅在「开着内容详情」时写入：平时离开不写，侧栏再进仍落资源总览首屏（既有行为）。 */
+
+export interface ResourcePlace {
+  view: 'hub' | ResourceMode
+  /** 打开的内容详情 Tab（lecture/video/…）；null 表示没开详情 */
+  openId: string | null
+  /** 难度档（LEVELS 域）；非法值由页面丢弃 */
+  level: string
+}
+
+let place: ResourcePlace | null = null
+
+/** 资源页卸载前调用：记住停留位置；传 null 表示当前没开着详情，清掉旧记忆。 */
+export function rememberResourcePlace(next: ResourcePlace | null): void {
+  place = next ? { ...next } : null
+}
+
+/**
+ * 资源页挂载时读取停留位置（一次性：读后即清，与 entryTab 同口径）。
+ * 清空延后到微任务，原因同 consumeResourceEntryTab（StrictMode 同步双读需拿到同值）。
+ * 调用方约定：来源页带显式进入意图（entryMode / entryTab）时忽略此值，以意图为准。
+ */
+export function consumeResourcePlace(): ResourcePlace | null {
+  const p = place
+  if (p) queueMicrotask(() => { place = null })
+  return p
+}

@@ -25,7 +25,13 @@ import { logResourceGeneration } from '../services/resourceHistory'
 import '../components/TutorResourcePanel.css'
 import { getSteps, type ReviewRef } from '../services/learningFlow'
 import { executeWorkflow, connectWorkflowSocket } from '../services/workflow'
-import { consumeResourceEntryTab, consumeResourceMode, getResourceKpId } from '../services/resourceNav'
+import {
+  consumeResourceEntryTab,
+  consumeResourceMode,
+  consumeResourcePlace,
+  getResourceKpId,
+  rememberResourcePlace,
+} from '../services/resourceNav'
 import { setWorkflowReplay } from '../services/workflowNav'
 import type { PageType } from '../App'
 import './LearningResource.css'
@@ -572,6 +578,12 @@ export default function LearningResource({ onNavigate }: { onNavigate?: (page: P
   /* 进入意图 + 落点 Tab 一次性消费（同一挂载内只读一次，供 view/openId 初值共享）。 */
   const initialMode = useMemo(() => consumeResourceMode(), [])
   const initialTab = useMemo(() => consumeResourceEntryTab(), [])
+  /* 停留位置一次性消费：离开本页（详情过场开着时）前记住、返回时读回，
+     让「查看生成过程 → 大屏 → 返回」这类往返能接着看原来那份内容。
+     来源页带显式意图（进入模式 / 落点 Tab）时一律以意图为准，不叠加停留位置。 */
+  const savedPlace = useMemo(() => consumeResourcePlace(), [])
+  const hasEntryIntent = initialMode !== null || isTab(initialTab)
+  const restorePlace = hasEntryIntent ? null : savedPlace
 
   /* 三视图：
      - hub    资源总览首屏（两大操作卡 + 状态条 + 六类速览 + 阶段测试条）——瘦身、核心操作优先
@@ -581,11 +593,18 @@ export default function LearningResource({ onNavigate }: { onNavigate?: (page: P
   const [view, setView] = useState<'hub' | 'flow' | 'browse'>(() => {
     if (initialMode === 'flow') return 'flow'
     if (initialMode === 'browse' || isTab(initialTab)) return 'browse'
+    // 无显式意图的返回（返回按钮 / 浏览器后退 / 侧栏再进）→ 回到离开时的视图
+    if (restorePlace?.view === 'flow' || restorePlace?.view === 'browse') return restorePlace.view
     return 'hub'
   })
   /* 资源详情过场：openId=当前打开的内容（null=只显示卡片网格）。
-     落点：路径页「查看资源」带的落点 Tab 会直接展开对应内容；无显式落点则停在网格。 */
-  const [openId, setOpenId] = useState<Tab | null>(isTab(initialTab) ? initialTab : null)
+     落点：路径页「查看资源」带的落点 Tab 会直接展开对应内容；无显式落点则停在网格；
+     带停留位置返回时接着展开离开前那份内容（否则跳大屏回来后讲义过场被关掉）。 */
+  const [openId, setOpenId] = useState<Tab | null>(() => {
+    if (isTab(initialTab)) return initialTab
+    if (restorePlace?.openId && isTab(restorePlace.openId)) return restorePlace.openId
+    return null
+  })
 
   /* 费曼缺口「回看」：切到资源中枢，直接展开对应资源详情 */
   const REVIEW_KIND_TO_TAB: Record<string, Tab> = {
@@ -601,7 +620,17 @@ export default function LearningResource({ onNavigate }: { onNavigate?: (page: P
     setView('browse')
     setOpenId(REVIEW_KIND_TO_TAB[ref.kind] ?? 'lecture')
   }
-  const [level, setLevel] = useState<(typeof LEVELS)[number]>('初级')
+  const [level, setLevel] = useState<(typeof LEVELS)[number]>(() => {
+    // 难度随停留位置一起恢复，保证返回后打开的是离开前那一档讲义（联调按 level 重拉）
+    if (restorePlace?.level && (LEVELS as readonly string[]).includes(restorePlace.level))
+      return restorePlace.level as (typeof LEVELS)[number]
+    return '初级'
+  })
+  /* 离开本页（按 key 重挂载）前记住停留位置；没开着详情则清掉记忆，
+     使「平时侧栏再进仍落资源总览首屏」的既有行为不变。 */
+  const placeRef = useRef({ view, openId, level })
+  placeRef.current = { view, openId, level }
+  useEffect(() => () => rememberResourcePlace(placeRef.current.openId ? placeRef.current : null), [])
   const [regenerating, setRegenerating] = useState(false)
   const [wrongQs, setWrongQs] = useState<QuizQuestion[]>([])
   /* 综合判分结果（含简答 AI 评分）：提交后回填给 QuizRenderer 渲染分数/点评 */
@@ -1177,7 +1206,6 @@ export default function LearningResource({ onNavigate }: { onNavigate?: (page: P
         highlight="学习资源"
         subtitle="AI 多模态资源包 · 讲义 / 思维导图 / 代码 / 图解 / 测试 · 讲义按难度自适应生成"
         crumb="学习资源"
-        onBack={() => onNavigate?.('dashboard')}
         actions={
           <button
             type="button"

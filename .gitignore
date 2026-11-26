@@ -131,6 +131,8 @@ backend/backend/
 
 # 本地跑 uvicorn / QA / 依赖安装验证的日志输出
 backend/*.log
+# 本地全量接口探针临时产物（探针脚本 + openapi dump + 回包报告，含种子口令）
+backend/_qa_*
 
 # 嵌套副本（backend/app 内误复制的 app/ 陈旧快照，381 文件 4MB，含 __pycache__）
 backend/app/app/
